@@ -1,0 +1,10 @@
+# Optional, independent Pymunk box simulation/data-generation path.
+# Legacy Pymunk/Pyglet APIs must be checked when selecting package versions.
+numpy
+scipy
+PyYAML
+pymunk
+pygame
+pyglet
+Pillow
+opencv-python

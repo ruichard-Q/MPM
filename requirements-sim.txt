@@ -1,0 +1,12 @@
+# Python-side requirements for the FleX simulation/data-generation path.
+# PyFleX itself must be compiled separately with install_pyflex.sh.
+# No packages are installed automatically. This is not a tested version lock.
+numpy
+scipy
+PyYAML
+gym
+pybullet
+beautifulsoup4
+lxml
+h5py
+pybind11[global]
