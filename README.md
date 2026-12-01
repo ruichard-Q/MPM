@@ -1,49 +1,50 @@
 # AdaptiGraph-sim
 
-从 [AdaptiGraph](https://github.com/Boey-li/AdaptiGraph) 提取的仿真环境与数据采集代码。保留原有 FleX / PyBullet / Pymunk 环境，不包含 GNN 模型、训练、模型预测、在线物性识别或真实机器人控制。
+Simulation environments and data collection code extracted from [AdaptiGraph](https://github.com/Boey-li/AdaptiGraph). This repository retains the original FleX / PyBullet / Pymunk environments. It does not include GNN models, training, learned dynamics prediction, online material identification, or real-robot control.
 
-当前后端仍是 FleX / Pymunk，尚未接入 MPM。
+The current physics backends are FleX and Pymunk. MPM has not been integrated.
 
-## 支持的环境
+## Supported environments
 
-| 场景 | 物理后端 | 交互方式 |
+| Scene | Physics backend | Interaction |
 | --- | --- | --- |
-| 绳索 `rope` | FleX | xArm6 圆柱推杆推动 |
-| 颗粒 `granular` | FleX | xArm6 平推板推动 |
-| 布料 `cloth` | FleX | xArm6 夹爪抓取、拖动 |
-| 箱子 `box` | Pymunk（独立二维分支） | 圆形推杆推动刚体 |
+| Rope (`rope`) | FleX | Pushing with an xArm6 cylindrical tool |
+| Granular material (`granular`) | FleX | Pushing with an xArm6 flat tool |
+| Cloth (`cloth`) | FleX | Grasping and dragging with an xArm6 gripper |
+| Boxes (`box`) | Pymunk (independent 2D environment) | Pushing rigid bodies with a circular pusher |
 
-FleX 负责柔性物体与接触仿真；PyBullet 负责加载机器人、求解逆运动学及提供连杆位姿，机器人网格和位姿再同步到 FleX。
+FleX simulates deformable objects and contact. PyBullet loads the robot, solves inverse kinematics, and provides link poses. Robot meshes and poses are then synchronized with FleX.
 
-## 目录
+## Directory structure
 
 ```text
 .
+├── AGENTS.md                # English-language documentation and comment policy
 ├── LICENSE
 ├── README.md
 ├── .gitignore
 ├── install_pyflex.sh
 ├── requirements-sim.txt
 ├── requirements-box.txt
-├── PyFleX/                  # 保留原有底层库、C++ 场景和资产
+├── PyFleX/                  # Bundled libraries, C++ scenes, and assets
 └── src/
     ├── config/data_gen/     # rope / granular / cloth / box.yaml
     └── sim/
-        ├── assets/xarm/     # URDF、机器人和工具网格、许可证
-        ├── sim_env/         # 环境、相机、场景参数、机器人辅助代码
-        ├── data_gen/        # 随机交互与数据保存
+        ├── assets/xarm/     # URDF files, robot/tool meshes, and licenses
+        ├── sim_env/         # Environments, cameras, scenes, and robot helpers
+        ├── data_gen/        # Random interactions and data storage
         └── utils.py
 ```
 
-`PyFleX` 作为第三方依赖整体保留（旧 `bindings/build` 缓存除外）。其中的原生示例和文档不属于 AdaptiGraph 神经网络训练模块。不要直接删除 `bindings/scenes` 中暂时不用的场景：Python 使用固定场景编号，修改注册顺序会改变编号含义。
+`PyFleX` is retained as a complete third-party dependency, except for the stale `bindings/build` cache. Its native examples and documentation are not part of AdaptiGraph's neural-network training modules. Do not remove apparently unused scenes from `bindings/scenes` without checking the registration order: Python selects scenes by fixed numeric IDs, so changing the order changes their meaning.
 
-## 环境准备（后续手动执行）
+## Environment setup
 
-本次整理没有安装环境、编译 PyFleX、下载模型或下载资产。下列命令是后续准备环境时的说明，不代表已运行验证。
+The simulation-only reorganization did not install an environment, compile PyFleX, or download models or assets. The commands below are setup instructions for future use; they have not been validated by running the simulator as part of this reorganization.
 
-原项目的 PyFleX 构建流程面向 Linux、NVIDIA GPU、Docker、NVIDIA Container Toolkit、Conda 和 CUDA。Windows 原生环境不能直接运行该 Bash/Linux 构建流程；WSL2/Linux 及显卡兼容性应在实际配置环境时验证。Python 3.9 是原作者测试版本，下面的依赖清单不是经过本次运行验证的版本锁文件。
+The upstream PyFleX build workflow targets Linux with an NVIDIA GPU, Docker, NVIDIA Container Toolkit, Conda, and CUDA. Native Windows cannot run this Bash/Linux workflow directly. WSL2/Linux and GPU compatibility must be verified when configuring the actual environment. Python 3.9 was tested upstream. The dependency manifests below are not runtime-validated version locks.
 
-创建并激活兼容的 Python 环境后，在仓库根目录执行：
+Create and activate a compatible Python environment, then run these commands from the repository root:
 
 ```bash
 python -m pip install -r requirements-sim.txt
@@ -51,62 +52,62 @@ bash install_pyflex.sh
 source ~/.bashrc
 ```
 
-`source ~/.bashrc` 让当前终端加载安装脚本追加的 `PYFLEXROOT`、`PYTHONPATH` 和 `LD_LIBRARY_PATH`；如启动配置切换了 Conda 环境，请重新激活用于本项目的环境，再运行仿真。
+`source ~/.bashrc` loads the `PYFLEXROOT`, `PYTHONPATH`, and `LD_LIBRARY_PATH` entries added by the installer into the current shell. If your shell startup configuration changes the active Conda environment, reactivate the environment intended for this project before running a simulation.
 
-安装脚本会拉取 Docker 镜像、编译 PyFleX，并修改当前用户的 `~/.bashrc`。请仅在决定安装环境时运行。它使用启动时的仓库根目录定位 `PyFleX`，因此不要从其他目录启动。
+The installation script pulls a Docker image, compiles PyFleX, and modifies the current user's `~/.bashrc`. Run it only when you are ready to install the environment. It locates `PyFleX` relative to the working directory at launch, so run it from the repository root.
 
-需要箱子环境时，另行安装：
+For the optional box environment, install its separate dependencies:
 
 ```bash
 python -m pip install -r requirements-box.txt
 ```
 
-箱子环境不需要 PyFleX，但使用 Pyglet/Pygame 的窗口与绘图功能，需要可用的图形环境。纯仿真入口不需要 PyTorch、DGL、GroundingDINO、SAM、RealSense SDK 或 xArm 真机 SDK。
+The box environment does not require PyFleX, but its Pyglet/Pygame window and drawing operations require a working graphics environment. The simulation entry points do not require PyTorch, DGL, GroundingDINO, SAM, the RealSense SDK, or the xArm hardware SDK.
 
-## 运行 FleX 场景
+## Running FleX scenes
 
-必须从 `src/` 启动，以保持原有机器人 URDF 和配置的相对路径可用：
+Launch from `src/` so the original relative paths to robot URDF files and configuration files remain valid:
 
 ```bash
 cd src
-# 单个 episode，不保存轨迹文件
+# Run one episode without saving trajectory files.
 python -m sim.data_gen.data_gen --config config/data_gen/rope.yaml --debug
 
-# 单个 episode，并保存轨迹
+# Run one episode and save its trajectories.
 python -m sim.data_gen.data_gen --config config/data_gen/rope.yaml --debug --save
 ```
 
-将配置替换为 `cloth.yaml` 或 `granular.yaml` 可切换场景。`--debug` 表示单进程执行一个 episode，并不自动打开窗口。可视窗口由配置中的 `headless: False` 控制；即使 `headless: True`，原采集流程仍会进行离屏渲染。
+Use `cloth.yaml` or `granular.yaml` to select another scene. `--debug` runs one episode in a single process; it does not automatically open a window. The configuration setting `headless: False` controls the visible window. Even with `headless: True`, the original data collection pipeline still performs offscreen rendering.
 
-去掉 `--debug` 后按 `n_episode`、`n_worker` 批量采集。原脚本按 `n_episode // n_worker` 分组，建议设置 `n_worker: 1` 开始，批量采集时让 episode 数可被 worker 数整除。
+Without `--debug`, collection uses the configured `n_episode` and `n_worker` values. The original script divides work using `n_episode // n_worker`. Start with `n_worker: 1`, and use an episode count divisible by the worker count for batch collection.
 
-## 运行箱子场景
+## Running the box scene
 
-先将 `src/config/data_gen/box.yaml` 中的 `n_episode` 改为所需数量（例如 `1`），再执行：
+First set `n_episode` in `src/config/data_gen/box.yaml` to the desired count, such as `1`, then run from `src/`:
 
 ```bash
 cd src
 python -m sim.data_gen.data_gen_box --config config/data_gen/box.yaml
 ```
 
-箱子入口没有 `--debug` / `--save` 开关，会按配置运行并保存输出。
+The box entry point has no `--debug` or `--save` flags. It runs according to the configuration and saves its output.
 
-## 修改环境
+## Modifying environments
 
-- `src/config/data_gen/*.yaml`：相机分辨率、是否显示窗口、机器人自由度、动作与采样配置、episode 和 worker 数。
-- `src/sim/sim_env/scenes.py`：绳索、颗粒、布料的几何和材料随机化参数。
-- `src/sim/sim_env/flex_scene.py`：物体类型到 FleX 原生场景编号的映射。
-- `src/sim/sim_env/flex_env.py`：工作台、机器人、动作执行和环境状态。
-- `src/sim/sim_env/cameras.py`：虚拟相机及内外参。
-- `src/sim/assets/xarm/`：机器人与工具的 URDF 和网格。
+- `src/config/data_gen/*.yaml`: camera resolution, window visibility, robot degrees of freedom, action and sampling settings, and episode/worker counts.
+- `src/sim/sim_env/scenes.py`: geometry and randomized material parameters for rope, granular material, and cloth.
+- `src/sim/sim_env/flex_scene.py`: mapping from object types to native FleX scene IDs.
+- `src/sim/sim_env/flex_env.py`: work surface, robot, action execution, and environment state.
+- `src/sim/sim_env/cameras.py`: virtual cameras and their intrinsic/extrinsic parameters.
+- `src/sim/assets/xarm/`: robot and tool URDF files and meshes.
 
-原环境使用缩放坐标；例如机器人加载时使用 `globalScaling=10.0`。后续修改尺寸或接入 MPM 时，需要显式统一长度、时间、质量及相机深度单位。
+The original environments use scaled coordinates; for example, the robot is loaded with `globalScaling=10.0`. When changing dimensions or integrating MPM, explicitly reconcile length, time, mass, and camera depth units.
 
-## 输出数据
+## Output data
 
-默认输出目录为仓库根目录下的 `sim_data/`，由配置中的 `dataset.folder` 控制（相对于 `src/`）。
+The default output directory is `sim_data/` under the repository root. It is controlled by `dataset.folder` in the configuration, whose path is resolved relative to `src/`.
 
-FleX 场景输出：
+FleX scenes produce:
 
 ```text
 sim_data/<rope|cloth|granular>/
@@ -117,15 +118,15 @@ sim_data/<rope|cloth|granular>/
     └── ...
 ```
 
-HDF5 包含 `info`、`action`、`positions`、`eef_states`、`observations/color` 和 `observations/depth`。`00.h5` 对应初始状态，其后文件对应交互轨迹。箱子分支单独保存图像和 `box_states.npy`、`eef_states.npy`、`box_com.npy`。
+The HDF5 output contains `info`, `action`, `positions`, `eef_states`, `observations/color`, and `observations/depth`. `00.h5` stores the initial state; subsequent files store interaction trajectories. The box pipeline separately saves images and `box_states.npy`, `eef_states.npy`, and `box_com.npy`.
 
-原数据不包含 MPM 应力、变形梯度或塑性内部状态；未来需要这些监督字段时，应在相应物理后端生成并扩展保存格式。
+The original data does not contain MPM stresses, deformation gradients, or plastic internal state. If these supervision fields are needed, generate them in the corresponding physics backend and extend the storage format.
 
-## 来源与许可证
+## Sources and licenses
 
-上游论文：Kaifeng Zhang, Baoyu Li, Kris Hauser, Yunzhu Li, **AdaptiGraph: Material-Adaptive Graph-Based Neural Dynamics for Robotic Manipulation**, RSS 2024。
+Upstream paper: Kaifeng Zhang, Baoyu Li, Kris Hauser, Yunzhu Li, **AdaptiGraph: Material-Adaptive Graph-Based Neural Dynamics for Robotic Manipulation**, RSS 2024.
 
-- [上游代码](https://github.com/Boey-li/AdaptiGraph)
-- [项目与论文](https://robopil.github.io/adaptigraph/)
+- [Upstream code](https://github.com/Boey-li/AdaptiGraph)
+- [Project and paper](https://robopil.github.io/adaptigraph/)
 
-保留根目录 `LICENSE`、xArm 资产许可证，以及 PyFleX/NVIDIA 和其他第三方代码、库中的版权及许可声明。第三方组件遵循各自条款，不能将根目录许可证视作覆盖所有组件。
+Retain the root `LICENSE`, the xArm asset license, and the copyright and license notices bundled with PyFleX/NVIDIA and other third-party code and libraries. Third-party components remain subject to their own terms; the root license does not override them.
